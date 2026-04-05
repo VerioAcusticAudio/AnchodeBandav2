@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ancho de Banda — Verio</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/katex.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/katex.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/vue/3.4.21/vue.global.prod.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.27.0/plotly.min.js"></script>
+    <style>
+        :root {
+            --cream-light:#FDF8F3;--cream:#F5EDE4;--cream-dark:#E8DDD0;
+            --sage-light:#C5D4C0;--sage:#9BB08F;--sage-dark:#7A9A6D;
+            --terracotta-light:#D4847C;--terracotta:#B85C50;--terracotta-dark:#8B3A30;
+            --wood-light:#D4B896;--wood:#A67B5B;--wood-dark:#6B4423;
+            --text-primary:#2C2420;--text-secondary:#5C544D;--text-muted:#8A817A;
+            --border:#D4C8BC;
+            --shadow-sm:0 1px 3px rgba(44,36,32,.08);
+            --shadow-md:0 4px 12px rgba(44,36,32,.12);
+            --radius-sm:6px;--radius-md:10px;--radius-lg:16px;
+            --font-sans:'DM Sans',-apple-system,BlinkMacSystemFont,sans-serif;
+            --font-mono:'JetBrains Mono',monospace;
+        }
+        *{margin:0;padding:0;box-sizing:border-box}
+        body{font-family:var(--font-sans);font-size:13px;line-height:1.5;background:var(--cream);color:var(--text-primary)}
+        ::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:transparent}
+        ::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+        ::-webkit-scrollbar-thumb:hover{background:var(--text-muted)}
+
+        .app-header{height:54px;background:linear-gradient(135deg,var(--terracotta) 0%,var(--terracotta-dark) 100%);padding:0 20px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:var(--shadow-md)}
+        .logo-section{display:flex;align-items:center;gap:10px}
+        .logo-badge{width:30px;height:30px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.3);border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:white}
+        .logo-title{font-size:17px;font-weight:700;color:white;letter-spacing:-.3px}
+        .logo-sub{font-size:11px;color:rgba(255,255,255,.72);margin-left:3px}
+        .header-right{display:flex;align-items:center;gap:8px}
+        .header-tabs{display:flex;gap:3px;background:rgba(0,0,0,.15);padding:3px;border-radius:var(--radius-sm);margin-right:6px}
+        .header-tab{padding:5px 14px;font-size:12px;font-weight:600;color:rgba(255,255,255,.7);background:transparent;border:none;border-radius:4px;cursor:pointer;transition:all .2s;font-family:var(--font-sans)}
+        .header-tab.active{background:var(--cream-light);color:var(--terracotta-dark)}
+        .header-tab:hover:not(.active){color:white;background:rgba(255,255,255,.12)}
+
+        .btn{font-family:var(--font-sans);font-size:12px;font-weight:600;padding:7px 13px;border:none;border-radius:var(--radius-sm);cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:all .2s;white-space:nowrap}
+        .btn-hdr{background:rgba(255,255,255,.15);color:white;border:1px solid rgba(255,255,255,.25)}
+        .btn-hdr:hover{background:rgba(255,255,255,.25)}
+        .btn-sage{background:linear-gradient(135deg,var(--sage) 0%,var(--sage-dark) 100%);color:white}
+        .btn-sage:hover{transform:translateY(-1px);box-shadow:var(--shadow-sm)}
+        .btn-out{background:transparent;color:var(--text-primary);border:1.5px solid var(--border)}
+        .btn-out:hover{border-color:var(--terracotta);color:var(--terracotta)}
+        .btn-sm{padding:5px 10px;font-size:11px}
+        .btn:disabled{opacity:.45;cursor:not-allowed}
+
+        .app-layout{display:grid;grid-template-columns:400px 1fr;min-height:calc(100vh - 54px)}
+        @media(max-width:1100px){.app-layout{grid-template-columns:1fr}}
+
+        .sidebar{background:var(--cream-light);border-right:1px solid var(--border);overflow-y:auto;max-height:calc(100vh - 54px)}
+        .ps{background:white;border-radius:var(--radius-md);padding:14px;box-shadow:var(--shadow-sm);border:1px solid var(--border);margin:12px 12px 0 12px}
+        .ps:last-child{margin-bottom:12px}
+        .psh{display:flex;align-items:center;gap:8px;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--cream-dark)}
+        .psh svg{width:16px;height:16px;color:var(--terracotta);flex-shrink:0}
+        .psh h3{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--text-secondary)}
+
+        .mode-tabs{display:flex;gap:3px;background:var(--cream-dark);padding:3px;border-radius:var(--radius-sm);margin-bottom:14px}
+        .mode-tab{flex:1;padding:7px;font-size:12px;font-weight:600;background:transparent;border:none;border-radius:4px;cursor:pointer;transition:all .2s;color:var(--text-muted);font-family:var(--font-sans)}
+        .mode-tab.active{background:white;color:var(--terracotta-dark);box-shadow:var(--shadow-sm)}
+        .mode-tab:hover:not(.active){color:var(--text-primary)}
+
+        .fr{display:grid;grid-template-columns:130px 1fr;align-items:center;gap:10px;margin-bottom:10px}
+        .fl{font-size:12px;font-weight:500;color:var(--text-secondary)}
+
+        input[type=number],select{width:100%;border:1.5px solid var(--border);border-radius:var(--radius-sm);padding:7px 9px;font-family:var(--font-mono);font-size:12px;background:var(--cream-light);color:var(--text-primary);transition:all .2s}
+        input[type=number]:focus,select:focus{outline:none;border-color:var(--sage);background:white;box-shadow:0 0 0 3px rgba(155,176,143,.2)}
+        .sw{margin-bottom:10px}
+        .sh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+        .sh label{font-size:11px;font-weight:500;color:var(--text-secondary)}
+        .sv{font-family:var(--font-mono);font-size:11px;font-weight:600;color:var(--terracotta);background:var(--cream);padding:2px 8px;border-radius:10px;border:1px solid var(--cream-dark)}
+        input[type=range]{width:100%;height:6px;border-radius:3px;background:var(--cream-dark);appearance:none;cursor:pointer}
+        input[type=range]::-webkit-slider-thumb{appearance:none;width:16px;height:16px;border-radius:50%;background:var(--terracotta);cursor:pointer;box-shadow:var(--shadow-sm);border:2px solid white}
+
+        .pg{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+        .pb{padding:7px 9px;border:1.5px solid var(--border);border-radius:var(--radius-sm);background:var(--cream-light);cursor:pointer;transition:all .2s;text-align:left;font-family:var(--font-sans)}
+        .pb:hover{border-color:var(--terracotta);background:white;transform:translateY(-1px);box-shadow:var(--shadow-sm)}
+        .pbn{display:block;color:var(--text-primary);font-weight:600;font-size:11px}
+        .pbq{font-family:var(--font-mono);font-size:10px;color:var(--text-muted)}
+
+        .sg{display:grid;gap:8px}
+        .sc{background:var(--cream-light);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 12px;display:flex;justify-content:space-between;align-items:center}
+        .slb{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text-muted);margin-bottom:2px}
+        .sv2{font-family:var(--font-mono);font-size:17px;font-weight:700;color:var(--text-primary)}
+        .sv2.hi{color:var(--terracotta)}
+        .su{font-size:12px;color:var(--text-muted);font-weight:500}
+
+        .abr{display:flex;border:1.5px solid var(--border);border-radius:var(--radius-sm);overflow:hidden;margin-bottom:8px}
+        .abb{flex:1;padding:8px;font-size:14px;font-weight:700;border:none;background:var(--cream-light);cursor:pointer;transition:all .2s;font-family:var(--font-sans);color:var(--text-secondary)}
+        .abb.active{background:var(--terracotta);color:white}
+        .abb:not(.active):hover{background:var(--cream-dark)}
+        .abi{font-family:var(--font-mono);font-size:10px;color:var(--text-muted);line-height:1.9}
+
+        .fl2{max-height:190px;overflow-y:auto;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--cream-light)}
+        .fi{display:flex;align-items:center;gap:8px;padding:9px 11px;border-bottom:1px solid var(--cream-dark);cursor:pointer;transition:background .15s}
+        .fi:last-child{border-bottom:none}
+        .fi:hover{background:var(--cream)}
+        .fi.sel{background:white}
+        .fd{width:12px;height:12px;border-radius:3px;flex-shrink:0;border:1px solid rgba(0,0,0,.1)}
+        .fn2{font-size:12px;font-weight:600;color:var(--text-primary);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .fp{font-family:var(--font-mono);font-size:10px;color:var(--text-muted)}
+        .fbt{display:flex;gap:3px}
+        .fa{width:22px;height:22px;border:none;background:transparent;cursor:pointer;color:var(--text-muted);display:flex;align-items:center;justify-content:center;border-radius:4px;font-size:11px;transition:all .15s}
+        .fa:hover{background:var(--cream-dark);color:var(--text-primary)}
+        .fa.del:hover{background:#FDECEA;color:var(--terracotta)}
+        .far{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
+
+        .gc{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+        .cr{display:flex;align-items:center;gap:6px}
+        input[type=color]{width:32px;height:32px;padding:0;border:1.5px solid var(--border);border-radius:var(--radius-sm);cursor:pointer;background:transparent}
+        input[type=color]::-webkit-color-swatch-wrapper{padding:2px}
+        input[type=color]::-webkit-color-swatch{border:none;border-radius:3px}
+        .ck{display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none;margin-top:8px}
+        .ck input[type=checkbox]{width:15px;height:15px;accent-color:var(--terracotta);cursor:pointer}
+        .ck span{font-size:12px;color:var(--text-primary);font-weight:500}
+        .lbl{display:block;font-size:11px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px}
+        .fqs{display:flex;gap:5px;flex-wrap:wrap}
+        .fq{padding:2px 7px;background:var(--cream-dark);border-radius:4px;font-size:10px;cursor:pointer;transition:all .15s;color:var(--text-secondary);font-family:var(--font-mono)}
+        .fq:hover{background:var(--terracotta);color:white}
+
+        .main-content{overflow-y:auto;max-height:calc(100vh - 54px);display:flex;flex-direction:column;background:var(--cream)}
+        .main-charts{flex:1;display:flex;flex-direction:column;gap:14px;padding:16px}
+        .chart-card{background:white;border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow-sm);overflow:hidden;display:flex;flex-direction:column}
+        .ch{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;border-bottom:1px solid var(--cream-dark);background:var(--cream-light)}
+        .ct{font-size:11px;font-weight:700;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.6px;display:flex;align-items:center;gap:7px}
+        .dot{width:8px;height:8px;border-radius:50%;background:var(--terracotta)}
+        .dot.sage{background:var(--sage)}
+        .pill{display:inline-flex;align-items:center;font-size:10px;font-weight:600;padding:3px 9px;border-radius:10px;background:var(--cream);border:1px solid var(--border);color:var(--text-secondary);font-family:var(--font-mono)}
+        .pw{position:relative;min-height:320px;flex:1}
+        .pw>div{width:100%;height:100%;position:absolute;top:0;left:0}
+        .cb{height:34px;padding:0 14px;display:flex;align-items:center;justify-content:space-between;background:var(--cream-light);border-top:1px solid var(--cream-dark);font-family:var(--font-mono);font-size:11px;color:var(--text-muted);gap:12px}
+        .cl{display:flex;align-items:center;gap:6px;color:var(--text-secondary);flex-shrink:0}
+        .cdot{width:7px;height:7px;border-radius:50%;background:var(--terracotta)}
+
+        .eq-tab-content{flex:1;padding:16px;display:flex;flex-direction:column;gap:16px}
+        .eq-section{background:white;border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow-sm)}
+        .eq-sh{background:linear-gradient(135deg,var(--terracotta) 0%,var(--terracotta-dark) 100%);padding:12px 16px;display:flex;align-items:center;gap:10px;border-radius:var(--radius-lg) var(--radius-lg) 0 0}
+        .eq-num{width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.35);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:white;flex-shrink:0}
+        .eq-st{font-size:13px;font-weight:700;color:white;flex:1}
+        .eq-bg{font-size:10px;font-family:var(--font-mono);color:rgba(255,255,255,.82);background:rgba(0,0,0,.15);padding:3px 8px;border-radius:8px;white-space:nowrap}
+        .eq-fa{background:var(--cream-light);border-bottom:1px solid var(--cream-dark);padding:20px;display:flex;justify-content:center;align-items:center;overflow-x:auto;min-height:70px}
+        .eq-body{padding:16px 20px;display:flex;flex-direction:column;gap:0}
+        .eq-step{display:flex;align-items:flex-start;gap:12px;padding:12px 0;border-bottom:1px solid var(--cream-dark)}
+        .eq-step:last-child{border-bottom:none;padding-bottom:0}
+        .sn{width:20px;height:20px;border-radius:50%;background:var(--sage-light);color:var(--sage-dark);font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+        .sc2{flex:1;min-width:0}
+        .sd{font-size:12px;color:var(--text-muted);margin-bottom:8px;line-height:1.5}
+        .sm{padding:10px 14px;background:var(--cream-light);border-radius:var(--radius-sm);border:1px solid var(--cream-dark);overflow-x:auto;min-height:42px}
+        .sr{margin-top:8px;padding:8px 12px;background:linear-gradient(135deg,rgba(197,212,192,.4) 0%,rgba(232,221,208,.6) 100%);border:1px solid var(--sage-light);border-radius:var(--radius-sm);display:flex;align-items:baseline;gap:8px}
+        .rl{font-size:10px;font-weight:700;color:var(--sage-dark);text-transform:uppercase;letter-spacing:.5px;white-space:nowrap}
+        .rv{font-family:var(--font-mono);font-size:15px;font-weight:700;color:var(--terracotta-dark)}
+        .ru{font-size:11px;color:var(--text-secondary)}
+        .pg2{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:14px 20px;border-top:1px solid var(--cream-dark)}
+        .pb2{display:flex;flex-direction:column;gap:3px}
+        .pk{font-size:10px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.4px}
+        .pv{font-family:var(--font-mono);font-size:12px;font-weight:600;color:var(--terracotta);background:var(--cream-light);padding:4px 9px;border-radius:var(--radius-sm);border:1px solid var(--border)}
+
+        .et{width:100%;border-collapse:collapse;font-family:var(--font-mono);font-size:11px}
+        .et th{text-align:left;padding:5px 8px;color:var(--text-muted);font-weight:600;font-size:10px;text-transform:uppercase;letter-spacing:.4px;border-bottom:1px solid var(--border)}
+        .et th:not(:first-child){text-align:right}
+        .et td{padding:6px 8px;border-bottom:1px solid var(--cream-dark)}
+        .et td:not(:first-child){text-align:right}
+        .et tr:last-child td{border-bottom:none}
+        .et td:first-child{color:var(--terracotta)}
+        .et td.g{color:var(--sage-dark)}
+        .katex{font-size:1.08em}
+        .katex-display{margin:0;overflow-x:auto}
+    </style>
+</head>
+<body>
+<div id="app">
+    <header class="app-header">
+        <div class="logo-section">
+            <div class="logo-badge">AB</div>
+            <div>
+                <span class="logo-title">Ancho de Banda</span>
+                <span class="logo-sub">Verio</span>
+            </div>
+        </div>
+        <div class="header-right">
+            <div class="header-tabs">
+                <button class="header-tab" :class="{active:mainTab==='grafica'}" @click="mainTab='grafica'">Gr&#225;fica</button>
+                <button class="header-tab" :class="{active:mainTab==='ecuaciones'}" @click="mainTab='ecuaciones'">Ecuaciones</button>
+            </div>
+            <button @click="exportCSV" class="btn btn-hdr">&#8595; CSV</button>
+            <button @click="exportGraph" class="btn btn-hdr">&#8595; PNG</button>
+        </div>
+    </header>
+
+    <div class="app-layout">
+        <aside class="sidebar">
+            <div class="ps">
+                <div class="psh">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="4.22" y1="4.22" x2="6.34" y2="6.34"/><line x1="17.66" y1="17.66" x2="19.78" y2="19.78"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/></svg>
+                    <h3>Par&#225;metros de Entrada</h3>
+                </div>
+                <div class="mode-tabs">
+                    <button class="mode-tab" :class="{active:inputMode==='qf0'}" @click="inputMode='qf0'">Q + f&#x2080;</button>
+                    <button class="mode-tab" :class="{active:inputMode==='f1f2'}" @click="inputMode='f1f2'">f&#x2081; + f&#x2082;</button>
+                </div>
+                <template v-if="inputMode==='qf0'">
+                    <div class="fr"><label class="fl">Frec. Central f&#x2080; (Hz)</label><input type="number" v-model.number="f0" @input="calcFromQ" step="10" min="1"></div>
+                    <div class="fr"><label class="fl">Factor de Calidad Q</label><input type="number" v-model.number="q" @input="onQInput" step="0.01" min="0.01"></div>
+                    <div class="sw">
+                        <div class="sh"><label>Ajuste r&#225;pido Q</label><span class="sv">{{ sliderQ.toFixed(3) }}</span></div>
+                        <input type="range" v-model.number="sliderQ" @input="handleSlider" min="0.1" max="20" step="0.01">
+                    </div>
+                    <div class="fr" style="margin-bottom:0"><label class="fl">Octavas (N)</label><input type="number" v-model.number="n" @input="onNInput" step="0.05" min="0.01"></div>
+                </template>
+                <template v-else>
+                    <div class="fr"><label class="fl">Frec. Corte f&#x2081; (Hz)</label><input type="number" v-model.number="f1i" @input="calcFromF1F2" step="10" min="1"></div>
+                    <div class="fr" style="margin-bottom:0"><label class="fl">Frec. Corte f&#x2082; (Hz)</label><input type="number" v-model.number="f2i" @input="calcFromF1F2" step="10" min="1"></div>
+                </template>
+            </div>
+
+            <div class="ps">
+                <div class="psh">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12,2 2,7 12,12 22,7"/><polyline points="2,17 12,22 22,17"/><line x1="2" y1="12" x2="22" y2="12"/></svg>
+                    <h3>Presets</h3>
+                </div>
+                <div class="pg">
+                    <button v-for="p in presets" :key="p.name" class="pb" @click="applyPreset(p)">
+                        <span class="pbn">{{ p.name }}</span><span class="pbq">Q = {{ p.q }}</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="ps">
+                <div class="psh">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                    <h3>Resultados</h3>
+                </div>
+                <div class="sg">
+                    <div class="sc"><div><div class="slb">Ancho de Banda</div><div class="sv2">{{ fn(results.bw) }}</div></div><div class="su">Hz</div></div>
+                    <div class="sc"><div><div class="slb">f&#x2081; Corte Inferior</div><div class="sv2 hi">{{ fn(results.f1) }}</div></div><div class="su">Hz</div></div>
+                    <div class="sc"><div><div class="slb">f&#x2082; Corte Superior</div><div class="sv2 hi">{{ fn(results.f2) }}</div></div><div class="su">Hz</div></div>
+                    <div class="sc"><div><div class="slb">Q actual</div><div class="sv2">{{ q.toFixed(4) }}</div></div><div class="su">&#8212;</div></div>
+                    <div class="sc"><div><div class="slb">Octavas (N)</div><div class="sv2">{{ n.toFixed(4) }}</div></div><div class="su">oct</div></div>
+                </div>
+            </div>
+
+            <div class="ps">
+                <div class="psh">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/></svg>
+                    <h3>Comparaci&#243;n A/B</h3>
+                </div>
+                <div class="abr">
+                    <button class="abb" :class="{active:abMode==='A'}" @click="switchAB('A')">A</button>
+                    <button class="abb" :class="{active:abMode==='B'}" @click="switchAB('B')">B</button>
+                </div>
+                <button @click="saveToAB" class="btn btn-out btn-sm" style="width:100%;margin-bottom:8px">Guardar en {{ abMode }}</button>
+                <div class="abi">
+                    <div>A: {{ abC.A ? 'f&#x2080;='+abC.A.f0+' Hz  Q='+abC.A.q : 'Sin guardar' }}</div>
+                    <div>B: {{ abC.B ? 'f&#x2080;='+abC.B.f0+' Hz  Q='+abC.B.q : 'Sin guardar' }}</div>
+                </div>
+            </div>
+
+            <div class="ps">
+                <div class="psh">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                    <h3>Filtros Activos</h3>
+                </div>
+                <div class="far">
+                    <button @click="addFilter" class="btn btn-sage btn-sm">+ Agregar</button>
+                    <button @click="clearFilters" :disabled="filters.length===0" class="btn btn-out btn-sm">Limpiar</button>
+                </div>
+                <div class="fl2" v-if="filters.length>0">
+                    <div v-for="(flt,idx) in filters" :key="flt.id" class="fi" :class="{sel:selIdx===idx}" @click="selectFilter(idx)">
+                        <div class="fd" :style="{background:flt.color}"></div>
+                        <div style="flex:1;min-width:0"><div class="fn2">{{ flt.name }}</div><div class="fp">f&#x2080;={{ flt.f0 }} Q={{ flt.q }}</div></div>
+                        <div class="fbt">
+                            <button class="fa" @click.stop="editFilter(idx)">&#x270E;</button>
+                            <button class="fa del" @click.stop="removeFilter(idx)">&#x2715;</button>
+                        </div>
+                    </div>
+                </div>
+                <div v-else style="text-align:center;padding:16px;color:var(--text-muted);font-size:12px">Sin filtros guardados</div>
+            </div>
+
+            <div class="ps">
+                <div class="psh">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/></svg>
+                    <h3>Controles del Gr&#225;fico</h3>
+                </div>
+                <div class="gc">
+                    <div>
+                        <span class="lbl">Color de Curva</span>
+                        <div class="cr">
+                            <input type="color" v-model="curveColor" @input="updateGraph">
+                            <select v-model="curveDash" @change="updateGraph" style="flex:1">
+                                <option value="solid">S&#243;lida</option>
+                                <option value="dot">Punteada</option>
+                                <option value="dash">Discontinua</option>
+                                <option value="dashdot">Punto&#8211;Raya</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <span class="lbl">Rango Eje Y</span>
+                        <select v-model="yLimit" @change="updateGraph">
+                            <option value="-18">&#8722;18 dB</option>
+                            <option value="-36">&#8722;36 dB</option>
+                            <option value="-64">&#8722;64 dB</option>
+                        </select>
+                    </div>
+                </div>
+                <label class="ck"><input type="checkbox" v-model="showPhase" @change="onPhaseToggle"><span>Mostrar Respuesta de Fase</span></label>
+                <div style="margin-top:14px;padding-top:10px;border-top:1px solid var(--cream-dark)">
+                    <span class="lbl" style="margin-bottom:8px">Marcadores de Frecuencia</span>
+                    <div class="fqs"><span class="fq" v-for="f in notableFreqs" :key="f" @click="snapToFreq(f)">{{ ff(f) }}</span></div>
+                </div>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <div v-show="mainTab==='grafica'" class="main-charts">
+                <div class="chart-card" style="flex:2">
+                    <div class="ch">
+                        <div class="ct"><div class="dot"></div>Respuesta en Magnitud</div>
+                        <div class="pill">f&#x2080; = {{ f0 }} Hz &nbsp;&middot;&nbsp; Q = {{ q.toFixed(3) }}</div>
+                    </div>
+                    <div class="pw"><div id="plotMag"></div></div>
+                    <div class="cb">
+                        <div class="cl"><div class="cdot"></div><span id="cursorInfo">Pase el cursor sobre la gr&#225;fica</span></div>
+                        <div class="fqs"><span class="fq" v-for="f in notableFreqs" :key="f" @click="snapToFreq(f)">{{ ff(f) }}</span></div>
+                    </div>
+                </div>
+                <div v-if="showPhase" class="chart-card" style="height:300px;flex-shrink:0">
+                    <div class="ch">
+                        <div class="ct"><div class="dot sage"></div>Respuesta en Fase</div>
+                        <div class="pill">f&#x2080; &#x2192; 0&#xB0; &nbsp;&middot;&nbsp; f&#x2081;,f&#x2082; &#x2192; &#xB1;45&#xB0;</div>
+                    </div>
+                    <div class="pw" style="min-height:0;flex:1"><div id="plotPhase"></div></div>
+                </div>
+            </div>
+
+            <div v-show="mainTab==='ecuaciones'" class="eq-tab-content">
+
+                <div class="eq-section">
+                    <div class="eq-sh"><div class="eq-num">1</div><div class="eq-st">Funci&#243;n de Transferencia del Filtro Pasa-Banda</div></div>
+                    <div class="eq-fa" v-html="eq.s1_formula"></div>
+                    <div class="pg2">
+                        <div class="pb2"><span class="pk">&#x3C9;&#x2080; = 2&#x3C0; f&#x2080;</span><span class="pv">{{ eq.s1_om0 }} rad/s</span></div>
+                        <div class="pb2"><span class="pk">&#x3C9;&#x2080; / Q</span><span class="pv">{{ eq.s1_bw_rad }} rad/s</span></div>
+                        <div class="pb2"><span class="pk">f&#x2080; actual</span><span class="pv">{{ f0 }} Hz</span></div>
+                        <div class="pb2"><span class="pk">Q actual</span><span class="pv">{{ q.toFixed(4) }}</span></div>
+                    </div>
+                </div>
+
+                <div class="eq-section">
+                    <div class="eq-sh"><div class="eq-num">2</div><div class="eq-st">Ancho de Banda y Factor de Calidad Q</div><div class="eq-bg">BW = {{ fn(results.bw) }} Hz</div></div>
+                    <div class="eq-fa" v-html="eq.s2_general"></div>
+                    <div class="eq-body">
+                        <div class="eq-step">
+                            <div class="sn">a</div>
+                            <div class="sc2">
+                                <div class="sd">El factor Q define la selectividad: mayor Q produce un ancho de banda m&#225;s estrecho y una respuesta m&#225;s selectiva.</div>
+                                <div class="sm" v-html="eq.s2_def"></div>
+                            </div>
+                        </div>
+                        <div class="eq-step">
+                            <div class="sn">b</div>
+                            <div class="sc2">
+                                <div class="sd">Sustituyendo los valores actuales:</div>
+                                <div class="sm" v-html="eq.s2_calc"></div>
+                            </div>
+                        </div>
+                        <div class="eq-step">
+                            <div class="sn">c</div>
+                            <div class="sc2">
+                                <div class="sd">Resultado:</div>
+                                <div class="sr"><span class="rl">BW =</span><span class="rv">{{ fn(results.bw) }}</span><span class="ru">Hz</span></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="eq-section">
+                    <div class="eq-sh"><div class="eq-num">3</div><div class="eq-st">Frecuencias de Corte f&#x2081; y f&#x2082; (&#8722;3 dB)</div><div class="eq-bg">{{ fn(results.f1) }} &#8211; {{ fn(results.f2) }} Hz</div></div>
+                    <div class="eq-fa" v-html="eq.s3_general"></div>
+                    <div class="eq-body">
+                        <div class="eq-step">
+                            <div class="sn">a</div>
+                            <div class="sc2">
+                                <div class="sd">Los puntos de corte son donde la magnitud vale exactamente 1/&#x221A;2 (&#8722;3.01 dB). Imponen la condici&#243;n:</div>
+                                <div class="sm" v-html="eq.s3_cond"></div>
+                            </div>
+                        </div>
+                        <div class="eq-step">
+                            <div class="sn">b</div>
+                            <div class="sc2">
+                                <div class="sd">Calculando el discriminante:</div>
+                                <div class="sm" v-html="eq.s3_disc"></div>
+                            </div>
+                        </div>
+                        <div class="eq-step">
+                            <div class="sn">c</div>
+                            <div class="sc2">
+                                <div class="sd">Frecuencia de corte inferior f&#x2081;:</div>
+                                <div class="sm" v-html="eq.s3_f1_calc"></div>
+                                <div class="sr"><span class="rl">f&#x2081; =</span><span class="rv">{{ fn(results.f1) }}</span><span class="ru">Hz</span></div>
+                            </div>
+                        </div>
+                        <div class="eq-step">
+                            <div class="sn">d</div>
+                            <div class="sc2">
+                                <div class="sd">Frecuencia de corte superior f&#x2082; = f&#x2081; + BW:</div>
+                                <div class="sm" v-html="eq.s3_f2_calc"></div>
+                                <div class="sr"><span class="rl">f&#x2082; =</span><span class="rv">{{ fn(results.f2) }}</span><span class="ru">Hz</span></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="eq-section">
+                    <div class="eq-sh"><div class="eq-num">4</div><div class="eq-st">Frecuencia Central &#8212; Media Geom&#233;trica</div><div class="eq-bg">f&#x2080; = {{ f0 }} Hz</div></div>
+                    <div class="eq-fa" v-html="eq.s4_general"></div>
+                    <div class="eq-body">
+                        <div class="eq-step">
+                            <div class="sn">a</div>
+                            <div class="sc2">
+                                <div class="sd">La escala logar&#237;tmica impone la media geom&#233;trica, no la aritm&#233;tica. La media aritm&#233;tica desplazar&#237;a la resonancia hacia los agudos:</div>
+                                <div class="sm" v-html="eq.s4_arith"></div>
+                            </div>
+                        </div>
+                        <div class="eq-step">
+                            <div class="sn">b</div>
+                            <div class="sc2">
+                                <div class="sd">Verificaci&#243;n con f&#x2081; y f&#x2082; calculados:</div>
+                                <div class="sm" v-html="eq.s4_verify"></div>
+                                <div class="sr"><span class="rl">Verificado:</span><span class="rv">{{ eq.s4_geom }}</span><span class="ru">Hz &#x2248; {{ f0 }} Hz &#x2713;</span></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="eq-section">
+                    <div class="eq-sh"><div class="eq-num">5</div><div class="eq-st">Conversi&#243;n Q &#x2194; Octavas (N)</div><div class="eq-bg">N = {{ n.toFixed(4) }} oct</div></div>
+                    <div class="eq-fa" v-html="eq.s5_general"></div>
+                    <div class="eq-body">
+                        <div class="eq-step">
+                            <div class="sn">a</div>
+                            <div class="sc2">
+                                <div class="sd">La relaci&#243;n en octavas es el logaritmo base-2 del cociente de frecuencias de corte. La conversi&#243;n exacta (sin aproximaci&#243;n) usa arcoseno hiperb&#243;lico:</div>
+                                <div class="sm" v-html="eq.s5_logdef"></div>
+                            </div>
+                        </div>
+                        <div class="eq-step">
+                            <div class="sn">b</div>
+                            <div class="sc2">
+                                <div class="sd">Calculando N desde Q = {{ q.toFixed(4) }}:</div>
+                                <div class="sm" v-html="eq.s5_calcN"></div>
+                                <div class="sr"><span class="rl">N =</span><span class="rv">{{ n.toFixed(4) }}</span><span class="ru">octavas</span></div>
+                            </div>
+                        </div>
+                        <div class="eq-step">
+                            <div class="sn">c</div>
+                            <div class="sc2">
+                                <div class="sd">Verificaci&#243;n inversa &#8212; reconstruyendo Q desde N:</div>
+                                <div class="sm" v-html="eq.s5_verify"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="eq-section">
+                    <div class="eq-sh"><div class="eq-num">6</div><div class="eq-st">Respuesta en Magnitud y Fase &#8212; Expresiones</div></div>
+                    <div class="eq-fa" v-html="eq.s6_mag"></div>
+                    <div class="eq-body">
+                        <div class="eq-step">
+                            <div class="sn">a</div>
+                            <div class="sc2">
+                                <div class="sd">Respuesta en fase del filtro pasa-banda de segundo orden:</div>
+                                <div class="sm" v-html="eq.s6_phase"></div>
+                            </div>
+                        </div>
+                        <div class="eq-step">
+                            <div class="sn">b</div>
+                            <div class="sc2">
+                                <div class="sd">En f = f&#x2080; el t&#233;rmino de desintonizaci&#243;n se anula &#8212; ganancia m&#225;xima y fase nula:</div>
+                                <div class="sm" v-html="eq.s6_atf0"></div>
+                            </div>
+                        </div>
+                        <div class="eq-step">
+                            <div class="sn">c</div>
+                            <div class="sc2">
+                                <div class="sd">En f&#x2081; y f&#x2082; el m&#243;dulo del t&#233;rmino vale 1/Q, produciendo &#8722;3 dB y &#xB1;45&#xB0; de fase:</div>
+                                <div class="sm" v-html="eq.s6_atfc"></div>
+                            </div>
+                        </div>
+                        <div class="eq-step">
+                            <div class="sn">d</div>
+                            <div class="sc2">
+                                <div class="sd">Evaluaci&#243;n num&#233;rica en f&#x2080; con los par&#225;metros actuales:</div>
+                                <div class="sm" v-html="eq.s6_eval"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="eq-section">
+                    <div class="eq-sh"><div class="eq-num">7</div><div class="eq-st">Tabla de Evaluaci&#243;n Num&#233;rica en Frecuencias Clave</div></div>
+                    <div class="eq-fa" v-html="eq.s7_general"></div>
+                    <div class="eq-body">
+                        <div class="eq-step">
+                            <div class="sn">a</div>
+                            <div class="sc2">
+                                <div class="sd">La ca&#237;da exacta en los puntos de corte es:</div>
+                                <div class="sm" v-html="eq.s7_atfc"></div>
+                            </div>
+                        </div>
+                        <div class="eq-step">
+                            <div class="sn">b</div>
+                            <div class="sc2">
+                                <div class="sd">Evaluaci&#243;n punto a punto con Q = {{ q.toFixed(3) }} y f&#x2080; = {{ f0 }} Hz:</div>
+                                <div class="sm">
+                                    <table class="et">
+                                        <thead><tr><th>f (Hz)</th><th>f/f&#x2080; &#8722; f&#x2080;/f</th><th>|H(j&#x3C9;)|</th><th>dB</th></tr></thead>
+                                        <tbody>
+                                            <tr v-for="row in evalTable" :key="row.f">
+                                                <td>{{ row.f }}</td><td>{{ row.term }}</td><td>{{ row.mag }}</td><td class="g">{{ row.db }}</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+</div>
+
+<script>
+const { createApp, ref, reactive, computed, onMounted, nextTick } = Vue;
+
+createApp({
+    setup() {
+        const mainTab = ref('grafica');
+        const inputMode = ref('qf0');
+        const f0 = ref(1000);
+        const q = ref(0.707);
+        const n = ref(0);
+        const sliderQ = ref(0.707);
+        const f1i = ref(500);
+        const f2i = ref(2000);
+        const results = ref({ bw: 0, f1: 0, f2: 0 });
+        const curveColor = ref('#B85C50');
+        const curveDash = ref('solid');
+        const yLimit = ref('-36');
+        const showPhase = ref(false);
+        const filters = ref([]);
+        const selIdx = ref(-1);
+        const abMode = ref('A');
+        const abC = ref({ A: null, B: null });
+        let fid = 0;
+
+        const notableFreqs = [20, 100, 500, 1000, 4000, 10000, 20000];
+        const presets = [
+            { name: 'Butterworth', q: 0.707 },
+            { name: 'Bessel', q: 0.577 },
+            { name: 'Linkwitz-Riley', q: 0.5 },
+            { name: 'Chebyshev 0.5dB', q: 0.864 },
+            { name: '1 Octava', q: 1.414 },
+            { name: '1/3 Octava', q: 4.318 },
+            { name: '2/3 Octava', q: 2.145 },
+            { name: 'Critico', q: 0.5 }
+        ];
+        const fcolors = ['#9BB08F','#B85C50','#A67B5B','#6B7B96','#8B6B8A','#5D8A8E','#D4847C','#7A9A6D'];
+
+        const fn = (v) => (v && isFinite(v)) ? v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '---';
+        const ff = (f) => f >= 1000 ? (f / 1000) + 'k' : '' + f;
+
+        const sinh = (x) => (Math.exp(x) - Math.exp(-x)) / 2;
+        const asinh = (x) => Math.log(x + Math.sqrt(x * x + 1));
+        const qToOct = (qv) => qv <= 0 ? Infinity : (2 / Math.log(2)) * asinh(1 / (2 * qv));
+        const octToQ = (nv) => nv <= 0 ? Infinity : 1 / (2 * sinh((Math.log(2) / 2) * nv));
+
+        const rk = (str, display) => {
+            try { return katex.renderToString(str, { displayMode: !!display, throwOnError: false }); }
+            catch(e) { return '<span style="font-size:11px;color:#B85C50">' + str + '</span>'; }
+        };
+
+        const eq = reactive({
+            s1_formula:'', s1_om0:'', s1_bw_rad:'',
+            s2_general:'', s2_def:'', s2_calc:'',
+            s3_general:'', s3_cond:'', s3_disc:'', s3_f1_calc:'', s3_f2_calc:'',
+            s4_general:'', s4_arith:'', s4_verify:'', s4_geom:'',
+            s5_general:'', s5_logdef:'', s5_calcN:'', s5_verify:'',
+            s6_mag:'', s6_phase:'', s6_atf0:'', s6_atfc:'', s6_eval:'',
+            s7_general:'', s7_atfc:''
+        });
+
+        const computeEq = () => {
+            const bw = results.value.bw;
+            const f1v = results.value.f1;
+            const f2v = results.value.f2;
+            const qv = q.value;
+            const f0v = f0.value;
+            const nv = n.value;
+            const om0 = 2 * Math.PI * f0v;
+            const disc = Math.sqrt(bw * bw + 4 * f0v * f0v);
+            const geom = Math.sqrt(Math.max(f1v * f2v, 0));
+
+            const f0S = String(f0v);
+            const qS = qv.toFixed(4);
+            const nS = nv.toFixed(4);
+            const discS = disc.toFixed(2);
+            const bwR = (om0 / Math.max(qv, 1e-6)).toFixed(2);
+
+            eq.s1_formula = rk('H(s) = \\dfrac{\\dfrac{\\omega_0}{Q}\\,s}{s^2 + \\dfrac{\\omega_0}{Q}\\,s + \\omega_0^2}', true);
+            eq.s1_om0 = om0.toFixed(2);
+            eq.s1_bw_rad = bwR;
+
+            eq.s2_general = rk('BW = \\dfrac{f_0}{Q} = f_2 - f_1', true);
+            eq.s2_def = rk('Q = \\dfrac{f_0}{BW} \\quad \\Leftrightarrow \\quad BW = \\dfrac{f_0}{Q}');
+            eq.s2_calc = rk('BW = \\dfrac{' + f0S + '}{' + qS + '} = ' + bw.toFixed(2) + '\\;\\mathrm{Hz}');
+
+            eq.s3_general = rk('f_{1,2} = \\dfrac{-BW \\pm \\sqrt{BW^2 + 4f_0^2}}{2}', true);
+            eq.s3_cond = rk('f_0^{2} = f_1 \\cdot f_2 \\quad \\text{y} \\quad f_2 - f_1 = BW');
+            eq.s3_disc = rk('\\sqrt{BW^2 + 4f_0^2} = \\sqrt{' + bw.toFixed(2) + '^2 + 4 \\times ' + f0S + '^2} = ' + discS);
+            eq.s3_f1_calc = rk('f_1 = \\dfrac{-' + bw.toFixed(2) + ' + ' + discS + '}{2} = ' + f1v.toFixed(2) + '\\;\\mathrm{Hz}');
+            eq.s3_f2_calc = rk('f_2 = ' + f1v.toFixed(2) + ' + ' + bw.toFixed(2) + ' = ' + f2v.toFixed(2) + '\\;\\mathrm{Hz}');
+
+            eq.s4_general = rk('f_0 = \\sqrt{f_1 \\cdot f_2}', true);
+            eq.s4_arith = rk('f_0 \\neq \\dfrac{f_1 + f_2}{2} \\quad (\\text{media aritm\\\'etica: incorrecta en escala log})');
+            eq.s4_verify = rk('f_0 = \\sqrt{' + f1v.toFixed(2) + ' \\times ' + f2v.toFixed(2) + '} = ' + geom.toFixed(2) + '\\;\\mathrm{Hz}');
+            eq.s4_geom = geom.toFixed(2);
+
+            eq.s5_general = rk('N = \\dfrac{2}{\\ln 2}\\operatorname{arcsinh}\\!\\left(\\dfrac{1}{2Q}\\right) \\qquad Q = \\dfrac{1}{2\\sinh\\!\\left(\\dfrac{\\ln 2}{2}\\,N\\right)}', true);
+            eq.s5_logdef = rk('N = \\log_2\\!\\left(\\dfrac{f_2}{f_1}\\right) = \\dfrac{2}{\\ln 2}\\operatorname{arcsinh}\\!\\left(\\dfrac{1}{2Q}\\right)');
+            eq.s5_calcN = rk('N = \\dfrac{2}{\\ln 2}\\operatorname{arcsinh}\\!\\left(\\dfrac{1}{2 \\times ' + qS + '}\\right) = ' + nS + '\\;\\mathrm{oct}');
+            eq.s5_verify = rk('Q = \\dfrac{1}{2\\sinh\\!\\left(\\dfrac{\\ln 2}{2} \\times ' + nS + '\\right)} = ' + qS);
+
+            eq.s6_mag = rk('|H(j\\omega)| = \\dfrac{1}{\\sqrt{1 + Q^2 \\left(\\dfrac{f}{f_0} - \\dfrac{f_0}{f}\\right)^2}}', true);
+            eq.s6_phase = rk('\\varphi(f) = -\\arctan\\!\\left[Q\\left(\\dfrac{f}{f_0} - \\dfrac{f_0}{f}\\right)\\right]');
+            eq.s6_atf0 = rk('f = f_0 \\Rightarrow |H| = 1\\;(0\\,\\mathrm{dB}),\\quad \\varphi = 0^\\circ');
+            eq.s6_atfc = rk('f = f_{1,2} \\Rightarrow |H| = \\tfrac{1}{\\sqrt{2}} = -3.01\\,\\mathrm{dB},\\quad \\varphi = \\pm 45^\\circ');
+            eq.s6_eval = rk('|H(j\\omega_0)| = \\dfrac{1}{\\sqrt{1 + ' + qS + '^2 \\cdot 0}} = 1.0000 \\Rightarrow 0\\,\\mathrm{dB}');
+
+            eq.s7_general = rk('G_{\\mathrm{dB}} = 20 \\log_{10}\\!\\left(|H(j\\omega)|\\right)', true);
+            eq.s7_atfc = rk('G_{\\mathrm{dB}}(f_{1,2}) = 20 \\log_{10}\\!\\left(\\tfrac{1}{\\sqrt{2}}\\right) = -3.0103\\,\\mathrm{dB}');
+        };
+
+        const evalTable = computed(() => {
+            const f0v = f0.value, qv = q.value;
+            const f1v = results.value.f1, f2v = results.value.f2;
+            return [f1v * 0.25, f1v, f0v, f2v, f2v * 4].map(f => {
+                const term = (f / f0v) - (f0v / f);
+                const mag = 1 / Math.sqrt(1 + qv * qv * term * term);
+                const db = 20 * Math.log10(Math.max(mag, 1e-10));
+                return { f: f.toFixed(1), term: term.toFixed(4), mag: mag.toFixed(5), db: db.toFixed(4) };
+            });
+        });
+
+        const curveFn = (f0v, qv) => {
+            if (f0v <= 0 || qv <= 0) return null;
+            const s = Math.log10(10), e = Math.log10(Math.max(f0v * 2, 20000) * 1.5);
+            let x = [], ym = [], yp = [];
+            for (let i = 0; i < 600; i++) {
+                const f = Math.pow(10, s + (e - s) * i / 599);
+                x.push(f);
+                const t = (f / f0v) - (f0v / f);
+                const m = 1 / Math.sqrt(1 + qv * qv * t * t);
+                ym.push(20 * Math.log10(Math.max(m, 1e-10)));
+                yp.push(-Math.atan(qv * t) * 180 / Math.PI);
+            }
+            const bw = f0v / qv, d = Math.sqrt(bw * bw + 4 * f0v * f0v), f1 = (-bw + d) / 2;
+            return { x, ym, yp, bw, f1, f2: f1 + bw };
+        };
+
+        const ax = {
+            fA: { family: 'DM Sans', color: '#8A817A', size: 11 },
+            fT: { family: 'JetBrains Mono', color: '#8A817A', size: 10 },
+            g: '#E8DDD0', l: '#D4C8BC'
+        };
+
+        const updateGraph = () => {
+            const c = curveFn(f0.value, q.value);
+            if (!c) return;
+            results.value = { bw: c.bw, f1: c.f1, f2: c.f2 };
+
+            const traces = [];
+            filters.value.forEach((flt, i) => {
+                if (!flt.visible) return;
+                const fc = curveFn(flt.f0, flt.q);
+                if (!fc) return;
+                traces.push({ x: fc.x, y: fc.ym, mode: 'lines', name: flt.name, line: { color: flt.color, width: 2 }, opacity: selIdx.value === i ? 1 : 0.5 });
+            });
+            traces.push({ x: c.x, y: c.ym, mode: 'lines', name: 'Actual', line: { color: curveColor.value, dash: curveDash.value, width: 2.5 } });
+
+            const sh = [
+                { type:'line', x0:f0.value, x1:f0.value, y0:0, y1:1, xref:'x', yref:'paper', line:{color:'#B85C50',width:1.5,dash:'dash'} },
+                { type:'line', x0:c.f1, x1:c.f1, y0:0, y1:1, xref:'x', yref:'paper', line:{color:'#9BB08F',width:1,dash:'dot'} },
+                { type:'line', x0:c.f2, x1:c.f2, y0:0, y1:1, xref:'x', yref:'paper', line:{color:'#9BB08F',width:1,dash:'dot'} },
+                { type:'line', x0:0, x1:1, y0:-3, y1:-3, xref:'paper', yref:'y', line:{color:'#8B3A30',width:1.2,dash:'dash'} }
+            ];
+
+            Plotly.react('plotMag', traces, {
+                paper_bgcolor:'#FFFFFF', plot_bgcolor:'#FDFAF6',
+                xaxis:{ type:'log', title:{text:'Frecuencia (Hz)',font:ax.fA}, tickfont:ax.fT, gridcolor:ax.g, linecolor:ax.l, zeroline:false, range:[Math.log10(20),Math.log10(20000)] },
+                yaxis:{ title:{text:'Ganancia (dB)',font:ax.fA}, tickfont:ax.fT, gridcolor:ax.g, linecolor:ax.l, zeroline:false, range:[parseFloat(yLimit.value),6] },
+                margin:{l:56,r:18,t:16,b:48},
+                showlegend:true, legend:{x:1,y:1,xanchor:'right',font:{family:'DM Sans',size:11},bgcolor:'rgba(253,248,243,.92)',bordercolor:ax.l,borderwidth:1},
+                hovermode:'x unified', hoverlabel:{bgcolor:'#FDF8F3',bordercolor:ax.l,font:{family:'JetBrains Mono',size:11,color:'#2C2420'}},
+                shapes:sh
+            }, { responsive:true, displayModeBar:false });
+
+            const pm = document.getElementById('plotMag');
+            pm.on('plotly_hover', (d) => {
+                if (d.points.length > 0) {
+                    let info = d.points[0].x.toLocaleString('es-AR',{maximumFractionDigits:1}) + ' Hz';
+                    d.points.forEach(p => { info += '   ' + p.data.name + ': ' + p.y.toFixed(2) + ' dB'; });
+                    document.getElementById('cursorInfo').innerText = info;
+                }
+            });
+            pm.on('plotly_unhover', () => { document.getElementById('cursorInfo').innerText = 'Pase el cursor sobre la gr\u00e1fica'; });
+
+            if (showPhase.value) {
+                nextTick(() => {
+                    const pt = [];
+                    filters.value.forEach(flt => {
+                        if (!flt.visible) return;
+                        const fc = curveFn(flt.f0, flt.q);
+                        if (!fc) return;
+                        pt.push({ x:fc.x, y:fc.yp, mode:'lines', name:flt.name, line:{color:flt.color,width:2} });
+                    });
+                    pt.push({ x:c.x, y:c.yp, mode:'lines', name:'Actual', line:{color:curveColor.value,dash:curveDash.value,width:2.5} });
+
+                    const ps = [
+                        { type:'line', x0:f0.value, x1:f0.value, y0:0, y1:1, xref:'x', yref:'paper', line:{color:'#B85C50',width:1.5,dash:'dash'} },
+                        { type:'line', x0:0, x1:1, y0:0, y1:0, xref:'paper', yref:'y', line:{color:'#9BB08F',width:1.2,dash:'dot'} },
+                        { type:'line', x0:0, x1:1, y0:45, y1:45, xref:'paper', yref:'y', line:{color:'#D4C8BC',width:1,dash:'dot'} },
+                        { type:'line', x0:0, x1:1, y0:-45, y1:-45, xref:'paper', yref:'y', line:{color:'#D4C8BC',width:1,dash:'dot'} }
+                    ];
+
+                    Plotly.react('plotPhase', pt, {
+                        paper_bgcolor:'#FFFFFF', plot_bgcolor:'#F9F6F2',
+                        xaxis:{ type:'log', title:{text:'Frecuencia (Hz)',font:ax.fA}, tickfont:ax.fT, gridcolor:ax.g, linecolor:ax.l, zeroline:false, range:[Math.log10(20),Math.log10(20000)] },
+                        yaxis:{
+                            title:{text:'Fase (\u00b0)',font:ax.fA}, tickfont:ax.fT,
+                            gridcolor:ax.g, linecolor:ax.l, zeroline:false,
+                            range:[-92,92],
+                            tickmode:'array',
+                            tickvals:[-90,-45,0,45,90],
+                            ticktext:['\u221290\u00b0','\u221245\u00b0','0\u00b0','+45\u00b0','+90\u00b0']
+                        },
+                        margin:{l:56,r:18,t:16,b:48},
+                        showlegend:false,
+                        hovermode:'x unified', hoverlabel:{bgcolor:'#FDF8F3',bordercolor:ax.l,font:{family:'JetBrains Mono',size:11,color:'#2C2420'}},
+                        shapes:ps
+                    }, { responsive:true, displayModeBar:false });
+                });
+            }
+
+            computeEq();
+        };
+
+        const calcFromQ = () => {
+            if (q.value <= 0 || f0.value <= 0) return;
+            n.value = parseFloat(qToOct(q.value).toFixed(6));
+            sliderQ.value = q.value;
+            updateGraph();
+        };
+        const calcFromN = () => {
+            if (n.value <= 0) return;
+            q.value = parseFloat(octToQ(n.value).toFixed(6));
+            sliderQ.value = q.value;
+            updateGraph();
+        };
+        const calcFromF1F2 = () => {
+            if (f1i.value <= 0 || f2i.value <= 0 || f1i.value >= f2i.value) return;
+            f0.value = parseFloat(Math.sqrt(f1i.value * f2i.value).toFixed(2));
+            q.value = parseFloat((f0.value / (f2i.value - f1i.value)).toFixed(6));
+            n.value = parseFloat(qToOct(q.value).toFixed(6));
+            sliderQ.value = q.value;
+            updateGraph();
+        };
+        const onQInput = () => { sliderQ.value = q.value; calcFromQ(); };
+        const onNInput = () => calcFromN();
+        const handleSlider = () => { q.value = parseFloat(parseFloat(sliderQ.value).toFixed(3)); calcFromQ(); };
+        const applyPreset = (p) => { q.value = p.q; sliderQ.value = p.q; calcFromQ(); };
+        const switchAB = (m) => {
+            abMode.value = m;
+            const cfg = abC.value[m];
+            if (cfg) { f0.value = cfg.f0; q.value = cfg.q; sliderQ.value = cfg.q; calcFromQ(); }
+        };
+        const saveToAB = () => { abC.value[abMode.value] = { f0: f0.value, q: q.value }; };
+        const addFilter = () => {
+            filters.value.push({ id:++fid, name:'Filtro '+fid, f0:f0.value, q:q.value, color:fcolors[filters.value.length%fcolors.length], visible:true });
+            updateGraph();
+        };
+        const removeFilter = (i) => { filters.value.splice(i,1); if(selIdx.value>=filters.value.length) selIdx.value=filters.value.length-1; updateGraph(); };
+        const selectFilter = (i) => { selIdx.value=i; const flt=filters.value[i]; f0.value=flt.f0; q.value=flt.q; sliderQ.value=flt.q; curveColor.value=flt.color; calcFromQ(); };
+        const editFilter = (i) => { filters.value[i].f0=f0.value; filters.value[i].q=q.value; updateGraph(); };
+        const clearFilters = () => { filters.value=[]; selIdx.value=-1; updateGraph(); };
+        const snapToFreq = (f) => { f0.value=f; calcFromQ(); };
+        const onPhaseToggle = () => nextTick(updateGraph);
+        const exportGraph = () => Plotly.downloadImage(document.getElementById('plotMag'), { format:'png', filename:'ancho_banda_f0'+f0.value+'_Q'+q.value, height:700, width:1100 });
+        const exportCSV = () => {
+            const c = curveFn(f0.value, q.value);
+            if (!c) return;
+            let csv = 'Frecuencia (Hz),Magnitud (dB),Fase (grados)\n';
+            for (let i = 0; i < c.x.length; i++) csv += c.x[i].toFixed(2)+','+c.ym[i].toFixed(4)+','+c.yp[i].toFixed(4)+'\n';
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));
+            a.download = 'ancho_banda_f0_'+f0.value+'_Q_'+q.value+'.csv';
+            a.click();
+        };
+
+        onMounted(() => {
+            n.value = parseFloat(qToOct(0.707).toFixed(6));
+            updateGraph();
+            window.addEventListener('resize', () => {
+                Plotly.Plots.resize('plotMag');
+                if (showPhase.value) Plotly.Plots.resize('plotPhase');
+            });
+        });
+
+        return {
+            mainTab, inputMode, f0, q, n, sliderQ, f1i, f2i,
+            results, curveColor, curveDash, yLimit, showPhase,
+            filters, selIdx, abMode, abC, notableFreqs, presets,
+            eq, evalTable, fn, ff,
+            calcFromQ, onQInput, onNInput, handleSlider, calcFromF1F2,
+            applyPreset, switchAB, saveToAB,
+            addFilter, removeFilter, selectFilter, editFilter, clearFilters,
+            snapToFreq, updateGraph, onPhaseToggle, exportGraph, exportCSV
+        };
+    }
+}).mount('#app');
+</script>
+</body>
+</html>
